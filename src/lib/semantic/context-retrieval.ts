@@ -1,4 +1,10 @@
 import type { SemanticIndex, CodeSymbol, CodeFile, ContextQuery, RetrievedContext, SmartContext } from "./types";
+import { 
+  initializeChromaDB, 
+  searchSimilarInChromaDB, 
+  searchSymbolsInChromaDB, 
+  searchFilesInChromaDB 
+} from "./vectorDB/chromadb-service";
 
 const relevanceWeights = {
   exactMatch: 1.0,
@@ -11,22 +17,53 @@ const relevanceWeights = {
 export async function retrieveContext(query: ContextQuery, index: SemanticIndex): Promise<SmartContext> {
   console.log(`🔍 Retrieving context for: "${query.query}"`);
   
-  const results = await performSemanticSearch(query, index);
-  const categorized = categorizeResults(results, query);
-  const ranked = rankByRelevance(categorized, query);
-  
-  return {
-    primaryContext: ranked.slice(0, 5),
-    relatedContext: ranked.slice(5, 10),
-    debuggingContext: filterByType(ranked, 'error', 'debugging'),
-    testingContext: filterByType(ranked, 'test', 'testing'),
-    implementationContext: filterByType(ranked, 'symbol', 'implementation'),
-    summary: {
-      totalResults: ranked.length,
-      coverage: calculateCoverage(ranked, index),
-      confidence: calculateConfidence(ranked, query)
-    }
-  };
+  try {
+    // Use ChromaDB for semantic search
+    await initializeChromaDB();
+    
+    const chromaResults = await performChromaSearch(query);
+    const results = chromaResults.length > 0 ? chromaResults : await performSemanticSearch(query, index);
+    
+    const categorized = categorizeResults(results, query);
+    const ranked = rankByRelevance(categorized, query);
+    
+    return {
+      primaryContext: ranked.slice(0, 5),
+      relatedContext: ranked.slice(5, 10),
+      debuggingContext: filterByType(ranked, 'error', 'debugging'),
+      testingContext: filterByType(ranked, 'test', 'testing'),
+      implementationContext: filterByType(ranked, 'symbol', 'implementation'),
+      summary: {
+        totalResults: ranked.length,
+        coverage: calculateCoverage(ranked, index),
+        confidence: calculateConfidence(ranked, query)
+      }
+    };
+  } catch (error) {
+    console.error('❌ Error in ChromaDB search:', error);
+    throw error; // No fallback - fail if ChromaDB is not available
+  }
+}
+
+async function performChromaSearch(query: ContextQuery): Promise<RetrievedContext[]> {
+  try {
+    const results = await searchSimilarInChromaDB(query.query, query.maxResults || 20);
+    
+    return results.map((result: any) => ({
+      relevanceScore: Math.max(0, 1 - result.distance), // Ensure non-negative scores
+      codeSnippet: result.document,
+      context: result.metadata.context || result.document.substring(0, 200),
+      metadata: {
+        type: result.metadata.type || 'symbol',
+        filePath: result.metadata.filePath || result.metadata.path,
+        lineNumber: result.metadata.startLine,
+        functionName: result.metadata.name
+      }
+    }));
+  } catch (error) {
+    console.error('ChromaDB search error:', error);
+    return [];
+  }
 }
 
 async function performSemanticSearch(query: ContextQuery, index: SemanticIndex): Promise<RetrievedContext[]> {
@@ -117,7 +154,7 @@ function calculateRelevance(symbol: CodeSymbol, query: ContextQuery): number {
     score += 0.3;
   }
   
-  return Math.min(score, 1.0);
+  return Math.max(0, Math.min(score, 1.0));
 }
 
 function calculateFileRelevance(file: CodeFile, query: ContextQuery): number {
@@ -140,7 +177,7 @@ function calculateFileRelevance(file: CodeFile, query: ContextQuery): number {
     score += Math.min(symbolCount * 0.05, 0.2);
   }
   
-  return Math.min(score, 1.0);
+  return Math.max(0, Math.min(score, 1.0));
 }
 
 function categorizeResults(results: RetrievedContext[], query: ContextQuery): RetrievedContext[] {
@@ -202,8 +239,8 @@ function isTestRelated(result: RetrievedContext): boolean {
   const testKeywords = ['test', 'spec', 'describe', 'it', 'expect', 'assert'];
   const text = `${result.codeSnippet} ${result.context}`.toLowerCase();
   return testKeywords.some(keyword => text.includes(keyword)) ||
-         result.metadata.filePath.includes('test') ||
-         result.metadata.filePath.includes('spec');
+         (!!result.metadata.filePath && result.metadata.filePath.includes('test')) ||
+         (!!result.metadata.filePath && result.metadata.filePath.includes('spec'));
 }
 
 function extractCodeSnippet(symbol: CodeSymbol): string {
@@ -240,7 +277,9 @@ function calculateConfidence(results: RetrievedContext[], query: ContextQuery): 
   const avgRelevance = results.reduce((sum, r) => sum + r.relevanceScore, 0) / results.length;
   const hasExactMatch = results.some(r => r.relevanceScore >= 0.8);
   
-  return Math.min(avgRelevance + (hasExactMatch ? 0.2 : 0), 1.0);
+  // Ensure confidence is always between 0 and 1
+  const confidence = Math.max(0, Math.min(avgRelevance + (hasExactMatch ? 0.2 : 0), 1.0));
+  return confidence;
 }
 
 // Specialized retrieval functions

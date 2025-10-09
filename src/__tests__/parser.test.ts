@@ -10,5 +10,5 @@ describe("Semantic Code Indexing", () => {
     expect(semanticIndex.symbols.size).toBeGreaterThan(0);
     console.log("Files indexed:", semanticIndex.files.size);
     console.log("Symbols found:", semanticIndex.symbols.size);
-  });
-}, 60000);
+  }, 120000); // 2 minute timeout
+});

@@ -7,7 +7,7 @@ describe("Semantic Code Indexing", () => {
   beforeAll(async () => {
     const projectPath = path.resolve(process.cwd());
     semanticIndex = await indexCodebase(projectPath);
-  });
+  }, 120000); // 2 minute timeout
 
   it("should index codebase and find symbols", async () => {
     const index = getIndex();

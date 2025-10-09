@@ -1,0 +1,12 @@
+# OpenAI Configuration
+OPENAI_API_KEY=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
+
+# ChromaDB Configuration
+CHROMA_HOST=localhost
+CHROMA_PORT=8000
+CHROMA_PERSIST_DIRECTORY=./.chroma
+
+# Embedding Configuration
+EMBEDDING_MODEL=text-embedding-3-small
+EMBEDDING_DIMENSIONS=1536
+EMBEDDING_BATCH_SIZE=100

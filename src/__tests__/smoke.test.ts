@@ -1,13 +1,13 @@
-import TestingOrchestrator from "@/lib/orchestrators/TestingOrchestrator";
+import { executeFullAnalysisPipeline } from "../lib/orchestrator/analysis-orchestrator";
 
 describe("smoke", () => {
-  it("constructs orchestrator", () => {
-    const orch = new TestingOrchestrator();
-    expect(orch).toBeTruthy();
+  it("has analysis pipeline function", () => {
+    expect(executeFullAnalysisPipeline).toBeTruthy();
+    expect(typeof executeFullAnalysisPipeline).toBe('function');
   });
-  it("has api testing agent wired", () => {
-    const orch = new TestingOrchestrator();
-    // @ts-ignore verify private presence via any cast
-    expect((orch as any).testingAgent).toBeTruthy();
+  it("has semantic indexing function", async () => {
+    const { indexCodebase } = await import("../lib/semantic");
+    expect(indexCodebase).toBeTruthy();
+    expect(typeof indexCodebase).toBe('function');
   });
 });

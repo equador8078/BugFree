@@ -49,7 +49,7 @@ export async function executeFullAnalysisPipeline(config: OrchestrationConfig): 
 
 // New function for semantic code search (like Cursor's Cmd+K)
 export async function searchCode(query: string, contextType: 'debugging' | 'testing' | 'implementation', semanticIndex: any): Promise<any> {
-  const { retrieveContext } = await import("../semantic/retrieval");
+  const { retrieveContext } = await import("../semantic/context-retrieval");
   return await retrieveContext({
     query,
     contextType,
@@ -61,7 +61,7 @@ export async function searchCode(query: string, contextType: 'debugging' | 'test
 
 // New function for getting related code (like Cursor's "Find References")
 export async function getRelatedCode(symbolName: string, semanticIndex: any): Promise<any> {
-  const { getRelatedCode: getRelatedCodeFunc } = await import("../semantic/retrieval");
+  const { getRelatedCode: getRelatedCodeFunc } = await import("../semantic/context-retrieval");
   return await getRelatedCodeFunc(symbolName, semanticIndex);
 }
 

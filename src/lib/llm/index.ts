@@ -1,2 +1,2 @@
-export { LLMContextBuilder, buildLLMContext } from './builder';
+export { LLMContextBuilder, buildLLMContext } from './context-builder';
 export type * from './types';

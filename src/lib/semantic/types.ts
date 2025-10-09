@@ -17,8 +17,8 @@ export interface CodeFile {
   id: string;
   path: string;
   content: string;
-  ast: any;
-  symbols: CodeSymbol[];
+  language: string;
+  symbols: string[]; // Array of symbol IDs
   imports: string[];
   exports: string[];
   dependencies: string[];

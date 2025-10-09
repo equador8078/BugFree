@@ -2,7 +2,7 @@ import type { LLMContext, EndpointContext } from "./types";
 import type { SemanticIndex, RetrievedContext } from "../semantic/types";
 import type { TestResult, AnalysisIssue } from "../analysis/types";
 import type { APIEndpoint } from "../api/types";
-import { ContextRetrievalSystem } from "../semantic/retrieval";
+import { ContextRetrievalSystem } from "../semantic/context-retrieval";
 
 export async function buildLLMContext(
   endpoints: APIEndpoint[],

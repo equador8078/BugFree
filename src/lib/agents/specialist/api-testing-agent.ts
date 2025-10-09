@@ -1,5 +1,7 @@
 import axios, { AxiosRequestConfig } from "axios";
-import type { AuthConfig, ExecutionPlan, ExecutionState, TestResult } from "@/lib/types";
+import type { AuthConfig, ExecutionState, RetryPolicy } from "../testing/types";
+import type { ExecutionPlan } from "../api/types";
+import type { TestResult } from "../testing/types";
 
 export async function executeApiTests(plan: ExecutionPlan, baseUrl: string): Promise<TestResult[]> {
   const state: ExecutionState = { cookies: {}, headers: {} };
