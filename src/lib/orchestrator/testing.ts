@@ -1,99 +1,82 @@
-import { SemanticCodeIndexer } from "../semantic";
-import { APIDiscoveryService } from "../api";
-import { TestScenarioGenerator, ApiTestingAgent } from "../testing";
-import { ResultAnalyzer, IssuePrioritizer } from "../analysis";
-import { LLMContextBuilder } from "../llm";
+import { indexCodebase } from "../semantic";
+import { discoverAllEndpoints } from "../api";
+import { generateTestScenarios, executeTests } from "../testing";
+import { analyzeTestResults, prioritizeIssues } from "../analysis";
+import { buildLLMContext } from "../llm";
 import type { OrchestrationConfig, OrchestrationResult } from "./types";
 
+export async function executeFullAnalysisPipeline(config: OrchestrationConfig): Promise<OrchestrationResult> {
+  console.log('🚀 Starting full analysis pipeline...');
+  
+  // Phase 1: Semantic Code Indexing (like Cursor/Windsurf)
+  console.log('📚 Building semantic code index...');
+  const semanticIndex = await indexCodebase(config.projectPath);
+  
+  // Phase 2: API Discovery
+  console.log('🔍 Discovering API endpoints...');
+  const endpoints = await discoverAllEndpoints(semanticIndex);
+  
+  // Phase 3: Test Generation
+  console.log('🧪 Generating test scenarios...');
+  const allScenarios = endpoints.flatMap((e) => 
+    generateTestScenarios(e.path, e.method)
+  );
+  
+  // Phase 4: Test Execution
+  console.log('⚡ Executing tests...');
+  const results = await executeTests(
+    allScenarios, 
+    config.baseUrl, 
+    config.auth, 
+    config.retry
+  );
+  
+  // Phase 5: Analysis
+  console.log('📊 Analyzing results...');
+  const analysis = analyzeTestResults(results);
+  analysis.issues = prioritizeIssues(analysis.issues);
+  
+  // Phase 6: Build LLM Context (like Cursor/Windsurf)
+  console.log('🧠 Building LLM context...');
+  const llmContext = await buildLLMContext(endpoints, results, analysis.issues, semanticIndex);
+  
+  return {
+    analysis,
+    generatedAt: new Date().toISOString(),
+    llmContext
+  };
+}
+
+// New function for semantic code search (like Cursor's Cmd+K)
+export async function searchCode(query: string, contextType: 'debugging' | 'testing' | 'implementation', semanticIndex: any): Promise<any> {
+  const { retrieveContext } = await import("../semantic/retrieval");
+  return await retrieveContext({
+    query,
+    contextType,
+    maxResults: 10,
+    includeCode: true,
+    includeDocumentation: true
+  }, semanticIndex);
+}
+
+// New function for getting related code (like Cursor's "Find References")
+export async function getRelatedCode(symbolName: string, semanticIndex: any): Promise<any> {
+  const { getRelatedCode: getRelatedCodeFunc } = await import("../semantic/retrieval");
+  return await getRelatedCodeFunc(symbolName, semanticIndex);
+}
+
+// Legacy class wrapper for backward compatibility
 export class TestingOrchestrator {
-  private semanticIndexer = new SemanticCodeIndexer();
-  private apiDiscovery = new APIDiscoveryService();
-  private scenarioGenerator = new TestScenarioGenerator();
-  private testingAgent = new ApiTestingAgent();
-  private resultAnalyzer = new ResultAnalyzer();
-  private issuePrioritizer = new IssuePrioritizer();
-  private contextBuilder?: LLMContextBuilder;
-
   async executeFullAnalysisPipeline(config: OrchestrationConfig): Promise<OrchestrationResult> {
-    console.log('🚀 Starting full analysis pipeline...');
-    
-    // Phase 1: Semantic Code Indexing (like Cursor/Windsurf)
-    console.log('📚 Building semantic code index...');
-    const semanticIndex = await this.semanticIndexer.indexCodebase(config.projectPath);
-    this.contextBuilder = new LLMContextBuilder(semanticIndex);
-    
-    // Phase 2: API Discovery
-    console.log('🔍 Discovering API endpoints...');
-    const endpoints = await this.apiDiscovery.discoverAllEndpoints(semanticIndex);
-    
-    // Phase 3: Test Generation
-    console.log('🧪 Generating test scenarios...');
-    const allScenarios = endpoints.flatMap((e) => 
-      this.scenarioGenerator.generateTestScenarios(e.path, e.method)
-    );
-    
-    // Phase 4: Test Execution
-    console.log('⚡ Executing tests...');
-    const results = await this.testingAgent.execute(
-      allScenarios, 
-      config.baseUrl, 
-      config.auth, 
-      config.retry
-    );
-    
-    // Phase 5: Analysis
-    console.log('📊 Analyzing results...');
-    const analysis = this.resultAnalyzer.analyzeTestResults(results);
-    analysis.issues = this.issuePrioritizer.prioritizeIssues(analysis.issues);
-    
-    // Phase 6: Build LLM Context (like Cursor/Windsurf)
-    console.log('🧠 Building LLM context...');
-    const llmContext = await this.buildLLMContext(endpoints, results, analysis.issues, semanticIndex);
-    
-    return {
-      analysis,
-      generatedAt: new Date().toISOString(),
-      llmContext
-    };
+    return executeFullAnalysisPipeline(config);
   }
 
-  private async buildLLMContext(
-    endpoints: any[],
-    testResults: any[],
-    issues: any[],
-    semanticIndex: any
-  ): Promise<any> {
-    if (!this.contextBuilder) {
-      throw new Error('Context builder not initialized');
-    }
-
-    return await this.contextBuilder.buildContext(endpoints, testResults, issues, semanticIndex);
+  async searchCode(query: string, contextType: 'debugging' | 'testing' | 'implementation'): Promise<any> {
+    throw new Error('searchCode requires semanticIndex parameter. Use the function directly.');
   }
 
-  // New method for semantic code search (like Cursor's Cmd+K)
-  async searchCode(query: string, contextType: 'debugging' | 'testing' | 'implementation' = 'general'): Promise<any> {
-    if (!this.contextBuilder) {
-      throw new Error('Semantic indexer not initialized');
-    }
-
-    const contextRetrieval = (this.contextBuilder as any).contextRetrieval;
-    return await contextRetrieval.retrieveContext({
-      query,
-      contextType,
-      maxResults: 10,
-      includeCode: true,
-      includeDocumentation: true
-    });
-  }
-
-  // New method for getting related code (like Cursor's "Find References")
   async getRelatedCode(symbolName: string): Promise<any> {
-    if (!this.contextBuilder) {
-      throw new Error('Semantic indexer not initialized');
-    }
-
-    const contextRetrieval = (this.contextBuilder as any).contextRetrieval;
-    return await contextRetrieval.getRelatedCode(symbolName);
+    throw new Error('getRelatedCode requires semanticIndex parameter. Use the function directly.');
   }
 }
 

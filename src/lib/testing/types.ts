@@ -24,3 +24,20 @@ export interface TestGenerator {
 export interface TestRunner {
   execute(scenarios: TestScenario[], baseUrl: string): Promise<TestResult[]>;
 }
+
+export interface AuthConfig {
+  scheme: "none" | "apiKey" | "jwt";
+  headerName?: string;
+  token?: string;
+}
+
+export interface ExecutionState {
+  cookies: Record<string, string>;
+  headers: Record<string, string>;
+  vars?: Record<string, any>;
+}
+
+export interface RetryPolicy {
+  maxAttempts: number;
+  backoffMs: number;
+}

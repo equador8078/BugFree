@@ -1,20 +1,10 @@
-import { TestingOrchestrator } from "@/lib/orchestrator";
+import { executeFullAnalysisPipeline, searchCode } from "@/lib/orchestrator";
 import path from "path";
 
 describe("Testing Orchestrator", () => {
-  let orchestrator: TestingOrchestrator;
-
-  beforeAll(() => {
-    orchestrator = new TestingOrchestrator();
-  });
-
-  it("can instantiate orchestrator", () => {
-    expect(orchestrator).toBeDefined();
-  });
-
   it("can execute full analysis pipeline", async () => {
     const projectPath = path.resolve(process.cwd());
-    const result = await orchestrator.executeFullAnalysisPipeline({
+    const result = await executeFullAnalysisPipeline({
       projectPath,
       baseUrl: "http://localhost:3000",
       concurrency: 2
@@ -32,13 +22,13 @@ describe("Testing Orchestrator", () => {
   it("can search code semantically", async () => {
     // First run the pipeline to initialize the semantic index
     const projectPath = path.resolve(process.cwd());
-    await orchestrator.executeFullAnalysisPipeline({
+    const result = await executeFullAnalysisPipeline({
       projectPath,
       baseUrl: "http://localhost:3000"
     });
 
     // Now test semantic search
-    const searchResults = await orchestrator.searchCode("API testing", "testing");
+    const searchResults = await searchCode("API testing", "testing", result.llmContext.semanticContext);
     expect(searchResults).toBeDefined();
     expect(searchResults.summary).toBeDefined();
     

@@ -1,2 +1,2 @@
-export { APIDiscoveryService } from './discovery';
+export { APIDiscoveryService, discoverAllEndpoints } from './discovery';
 export type * from './types';

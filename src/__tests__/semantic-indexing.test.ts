@@ -1,19 +1,16 @@
-import { SemanticCodeIndexer, ContextRetrievalSystem } from "@/lib/semantic";
+import { indexCodebase, getIndex, findSymbols, retrieveContext, getDebuggingContext, getImplementationContext } from "@/lib/semantic";
 import path from "path";
 
 describe("Semantic Code Indexing", () => {
-  let indexer: SemanticCodeIndexer;
-  let retrievalSystem: ContextRetrievalSystem;
+  let semanticIndex: any;
 
   beforeAll(async () => {
-    indexer = new SemanticCodeIndexer();
     const projectPath = path.resolve(process.cwd());
-    const semanticIndex = await indexer.indexCodebase(projectPath);
-    retrievalSystem = new ContextRetrievalSystem(semanticIndex);
+    semanticIndex = await indexCodebase(projectPath);
   });
 
   it("should index codebase and find symbols", async () => {
-    const index = indexer.getIndex();
+    const index = getIndex();
     
     expect(index.files.size).toBeGreaterThan(0);
     expect(index.symbols.size).toBeGreaterThan(0);
@@ -22,9 +19,9 @@ describe("Semantic Code Indexing", () => {
   });
 
   it("should find symbols by name", () => {
-    const functions = indexer.findSymbols("function", "function");
-    const classes = indexer.findSymbols("class", "class");
-    const routes = indexer.findSymbols("route", "route");
+    const functions = findSymbols("function", "function");
+    const classes = findSymbols("class", "class");
+    const routes = findSymbols("route", "route");
     
     expect(functions.length).toBeGreaterThan(0);
     expect(classes.length).toBeGreaterThan(0);
@@ -33,11 +30,11 @@ describe("Semantic Code Indexing", () => {
   });
 
   it("should perform semantic search", async () => {
-    const results = await retrievalSystem.retrieveContext({
+    const results = await retrieveContext({
       query: "API testing",
       contextType: "testing",
       maxResults: 5
-    });
+    }, semanticIndex);
     
     expect(results.primaryContext.length).toBeGreaterThan(0);
     expect(results.summary.totalResults).toBeGreaterThan(0);
@@ -48,7 +45,7 @@ describe("Semantic Code Indexing", () => {
   });
 
   it("should find debugging context", async () => {
-    const debugContext = await retrievalSystem.getDebuggingContext("error handling");
+    const debugContext = await getDebuggingContext("error handling", semanticIndex);
     
     expect(Array.isArray(debugContext)).toBe(true);
     
@@ -56,7 +53,7 @@ describe("Semantic Code Indexing", () => {
   });
 
   it("should find implementation context", async () => {
-    const implContext = await retrievalSystem.getImplementationContext("TestingOrchestrator");
+    const implContext = await getImplementationContext("TestingOrchestrator", semanticIndex);
     
     expect(Array.isArray(implContext)).toBe(true);
     
